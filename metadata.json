@@ -1,0 +1,6 @@
+{
+  "name": "Lorebound",
+  "description": "Competitive multi-category trivia arena with unlockable character skins, seasonal leaderboards, guilds, team challenges, and offline-first cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,472 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public-safe player profile, progression stats, unlocked skins/badges, and guild affiliation.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "equippedSkinId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "equippedBadgeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "unlockedSkins": {
+          "type": "array",
+          "description": "Bounded list of unlocked character skin IDs (max 20)."
+        },
+        "unlockedBadges": {
+          "type": "array",
+          "description": "Bounded list of unlocked badge IDs (max 30)."
+        },
+        "totalScore": {
+          "type": "number"
+        },
+        "seasonScore": {
+          "type": "number"
+        },
+        "gamesPlayed": {
+          "type": "number"
+        },
+        "bestStreak": {
+          "type": "number"
+        },
+        "perfectRounds": {
+          "type": "number"
+        },
+        "guildId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "equippedSkinId",
+        "equippedBadgeId",
+        "unlockedSkins",
+        "unlockedBadges",
+        "totalScore",
+        "seasonScore",
+        "gamesPlayed",
+        "bestStreak",
+        "perfectRounds",
+        "guildId",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Verified match score submission for global, seasonal, and category leaderboards.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "category": {
+          "type": "string",
+          "enum": ["science", "history", "cinema", "tech", "geography", "myth", "daily", "mixed"]
+        },
+        "seasonId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "score": {
+          "type": "number"
+        },
+        "accuracy": {
+          "type": "number"
+        },
+        "maxStreak": {
+          "type": "number"
+        },
+        "skinId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "badgeId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "guildTag": {
+          "type": "string",
+          "maxLength": 6
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "category",
+        "seasonId",
+        "score",
+        "accuracy",
+        "maxStreak",
+        "skinId",
+        "badgeId",
+        "guildTag",
+        "visibility",
+        "createdAt"
+      ]
+    },
+    "Guild": {
+      "title": "Guild",
+      "description": "Player guild for collaborative team challenges and seasonal guild rankings.",
+      "type": "object",
+      "properties": {
+        "guildId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32
+        },
+        "tag": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 5,
+          "pattern": "^[A-Z0-9]+$"
+        },
+        "motto": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "emblemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "leaderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "memberCount": {
+          "type": "number"
+        },
+        "totalPoints": {
+          "type": "number"
+        },
+        "challengeProgress": {
+          "type": "number"
+        },
+        "challengeCompletedCount": {
+          "type": "number"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "guildId",
+        "name",
+        "tag",
+        "motto",
+        "emblemId",
+        "leaderUid",
+        "memberCount",
+        "totalPoints",
+        "challengeProgress",
+        "challengeCompletedCount",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GuildMember": {
+      "title": "GuildMember",
+      "description": "Membership record and contribution tally inside a guild.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "role": {
+          "type": "string",
+          "enum": ["leader", "member"]
+        },
+        "contributedPoints": {
+          "type": "number"
+        },
+        "skinId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "role",
+        "contributedPoints",
+        "skinId",
+        "joinedAt",
+        "updatedAt"
+      ]
+    },
+    "SharedChallenge": {
+      "title": "SharedChallenge",
+      "description": "Shareable friend challenge seed with creator score and challenger record.",
+      "type": "object",
+      "properties": {
+        "challengeId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "creatorSkinId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorScore": {
+          "type": "number"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["science", "history", "cinema", "tech", "geography", "myth", "daily", "mixed", "custom"]
+        },
+        "seed": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customQuizId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "customQuizTitle": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "bestChallengerName": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "bestChallengerScore": {
+          "type": "number"
+        },
+        "attempts": {
+          "type": "number"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "challengeId",
+        "creatorUid",
+        "creatorName",
+        "creatorSkinId",
+        "creatorScore",
+        "category",
+        "seed",
+        "customQuizId",
+        "customQuizTitle",
+        "bestChallengerName",
+        "bestChallengerScore",
+        "attempts",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomQuiz": {
+      "title": "CustomQuiz",
+      "description": "User-authored custom trivia question pack playable solo or via friend challenges.",
+      "type": "object",
+      "properties": {
+        "quizId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 60
+        },
+        "category": {
+          "type": "string",
+          "enum": ["science", "history", "cinema", "tech", "geography", "myth", "mixed", "custom"]
+        },
+        "questionCount": {
+          "type": "number"
+        },
+        "questions": {
+          "type": "array",
+          "description": "Bounded list of 1 to 15 custom multiple-choice question objects."
+        },
+        "plays": {
+          "type": "number"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "quizId",
+        "creatorUid",
+        "creatorName",
+        "title",
+        "category",
+        "questionCount",
+        "questions",
+        "plays",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public-safe player profile and progression records."
+    },
+    "/leaderboard/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Global, seasonal, and category high-score submissions."
+    },
+    "/guilds/{guildId}": {
+      "schema": { "$ref": "#/entities/Guild" },
+      "description": "Guild definitions, total guild points, and team challenge progress."
+    },
+    "/guilds/{guildId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/GuildMember" },
+      "description": "Individual guild member roster and contribution records."
+    },
+    "/challenges/{challengeId}": {
+      "schema": { "$ref": "#/entities/SharedChallenge" },
+      "description": "Shareable friend challenge seeds, optional custom quiz links, and challenger high scores."
+    },
+    "/customQuizzes/{quizId}": {
+      "schema": { "$ref": "#/entities/CustomQuiz" },
+      "description": "Player-created custom quiz packs for solo play and friend challenges."
+    }
+  }
+}

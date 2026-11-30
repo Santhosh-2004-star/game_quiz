@@ -1,0 +1,412 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['science', 'history', 'cinema', 'tech', 'geography', 'myth', 'daily', 'mixed', 'custom'];
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'equippedSkinId', 'equippedBadgeId',
+        'unlockedSkins', 'unlockedBadges', 'totalScore', 'seasonScore',
+        'gamesPlayed', 'bestStreak', 'perfectRounds', 'guildId',
+        'visibility', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'displayName', 'equippedSkinId', 'equippedBadgeId',
+        'unlockedSkins', 'unlockedBadges', 'totalScore', 'seasonScore',
+        'gamesPlayed', 'bestStreak', 'perfectRounds', 'guildId',
+        'visibility', 'createdAt', 'updatedAt'
+      ])
+      && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+      && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 32
+      && data.equippedSkinId is string && isValidId(data.equippedSkinId) && data.equippedSkinId.size() <= 64
+      && data.equippedBadgeId is string && isValidId(data.equippedBadgeId) && data.equippedBadgeId.size() <= 64
+      && data.unlockedSkins is list && data.unlockedSkins.size() >= 1 && data.unlockedSkins.size() <= 20
+      && data.unlockedSkins[0] is string && data.unlockedSkins[0].size() <= 64
+      && data.unlockedBadges is list && data.unlockedBadges.size() <= 30
+      && (data.unlockedBadges.size() == 0 || (data.unlockedBadges[0] is string && data.unlockedBadges[0].size() <= 64))
+      && data.totalScore is number && data.totalScore >= 0 && data.totalScore <= 10000000
+      && data.seasonScore is number && data.seasonScore >= 0 && data.seasonScore <= 10000000
+      && data.gamesPlayed is number && data.gamesPlayed >= 0 && data.gamesPlayed <= 100000
+      && data.bestStreak is number && data.bestStreak >= 0 && data.bestStreak <= 1000
+      && data.perfectRounds is number && data.perfectRounds >= 0 && data.perfectRounds <= 100000
+      && data.guildId is string && data.guildId.size() <= 64
+      && (data.guildId == '' || isValidId(data.guildId))
+      && data.visibility == 'public'
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'category', 'seasonId', 'score',
+        'accuracy', 'maxStreak', 'skinId', 'badgeId', 'guildTag',
+        'visibility', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'displayName', 'category', 'seasonId', 'score',
+        'accuracy', 'maxStreak', 'skinId', 'badgeId', 'guildTag',
+        'visibility', 'createdAt'
+      ])
+      && data.uid is string && data.uid == request.auth.uid && isValidId(data.uid)
+      && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 32
+      && data.category is string && isValidCategory(data.category)
+      && data.seasonId is string && data.seasonId.size() >= 2 && data.seasonId.size() <= 32 && data.seasonId.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.score is number && data.score >= 0 && data.score <= 50000
+      && data.accuracy is number && data.accuracy >= 0 && data.accuracy <= 100
+      && data.maxStreak is number && data.maxStreak >= 0 && data.maxStreak <= 50
+      && data.skinId is string && isValidId(data.skinId) && data.skinId.size() <= 64
+      && data.badgeId is string && isValidId(data.badgeId) && data.badgeId.size() <= 64
+      && data.guildTag is string && data.guildTag.size() <= 6
+      && data.visibility == 'public'
+      && data.createdAt is timestamp;
+    }
+
+    function isValidGuild(data, guildId) {
+      return data.keys().hasAll([
+        'guildId', 'name', 'tag', 'motto', 'emblemId', 'leaderUid',
+        'memberCount', 'totalPoints', 'challengeProgress', 'challengeCompletedCount',
+        'visibility', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'guildId', 'name', 'tag', 'motto', 'emblemId', 'leaderUid',
+        'memberCount', 'totalPoints', 'challengeProgress', 'challengeCompletedCount',
+        'visibility', 'createdAt', 'updatedAt'
+      ])
+      && data.guildId is string && data.guildId == guildId && data.guildId.size() >= 2 && data.guildId.size() <= 64
+      && data.name is string && data.name.size() >= 3 && data.name.size() <= 32
+      && data.tag is string && data.tag.size() >= 2 && data.tag.size() <= 5 && data.tag.matches('^[A-Z0-9]+$')
+      && data.motto is string && data.motto.size() <= 100
+      && data.emblemId is string && isValidId(data.emblemId) && data.emblemId.size() <= 32
+      && data.leaderUid is string && isValidId(data.leaderUid)
+      && data.memberCount is number && data.memberCount >= 0 && data.memberCount <= 50
+      && data.totalPoints is number && data.totalPoints >= 0 && data.totalPoints <= 100000000
+      && data.challengeProgress is number && data.challengeProgress >= 0 && data.challengeProgress <= 10000000
+      && data.challengeCompletedCount is number && data.challengeCompletedCount >= 0 && data.challengeCompletedCount <= 10000
+      && data.visibility == 'public'
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidGuildMember(data, memberUid) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'role', 'contributedPoints', 'skinId', 'joinedAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'displayName', 'role', 'contributedPoints', 'skinId', 'joinedAt', 'updatedAt'
+      ])
+      && data.uid is string && data.uid == memberUid && isValidId(data.uid)
+      && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 32
+      && data.role in ['leader', 'member']
+      && data.contributedPoints is number && data.contributedPoints >= 0 && data.contributedPoints <= 10000000
+      && data.skinId is string && isValidId(data.skinId) && data.skinId.size() <= 64
+      && data.joinedAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidSharedChallenge(data, challengeId) {
+      return data.keys().hasAll([
+        'challengeId', 'creatorUid', 'creatorName', 'creatorSkinId', 'creatorScore',
+        'category', 'seed', 'customQuizId', 'customQuizTitle',
+        'bestChallengerName', 'bestChallengerScore', 'attempts',
+        'visibility', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'challengeId', 'creatorUid', 'creatorName', 'creatorSkinId', 'creatorScore',
+        'category', 'seed', 'customQuizId', 'customQuizTitle',
+        'bestChallengerName', 'bestChallengerScore', 'attempts',
+        'visibility', 'createdAt', 'updatedAt'
+      ])
+      && data.challengeId is string && data.challengeId == challengeId && data.challengeId.size() >= 4 && data.challengeId.size() <= 64
+      && data.creatorUid is string && isValidId(data.creatorUid)
+      && data.creatorName is string && data.creatorName.size() >= 2 && data.creatorName.size() <= 32
+      && data.creatorSkinId is string && isValidId(data.creatorSkinId) && data.creatorSkinId.size() <= 64
+      && data.creatorScore is number && data.creatorScore >= 0 && data.creatorScore <= 50000
+      && data.category is string && isValidCategory(data.category)
+      && data.seed is string && data.seed.size() >= 4 && data.seed.size() <= 32 && data.seed.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.customQuizId is string && data.customQuizId.size() <= 64
+      && (data.customQuizId == '' || isValidId(data.customQuizId))
+      && data.customQuizTitle is string && data.customQuizTitle.size() <= 60
+      && data.bestChallengerName is string && data.bestChallengerName.size() <= 32
+      && data.bestChallengerScore is number && data.bestChallengerScore >= 0 && data.bestChallengerScore <= 50000
+      && data.attempts is number && data.attempts >= 0 && data.attempts <= 100000
+      && data.visibility == 'public'
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomQuiz(data, quizId) {
+      return data.keys().hasAll([
+        'quizId', 'creatorUid', 'creatorName', 'title', 'category',
+        'questionCount', 'questions', 'plays', 'visibility', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'quizId', 'creatorUid', 'creatorName', 'title', 'category',
+        'questionCount', 'questions', 'plays', 'visibility', 'createdAt', 'updatedAt'
+      ])
+      && data.quizId is string && data.quizId == quizId && data.quizId.size() >= 4 && data.quizId.size() <= 64
+      && data.creatorUid is string && isValidId(data.creatorUid)
+      && data.creatorName is string && data.creatorName.size() >= 2 && data.creatorName.size() <= 32
+      && data.title is string && data.title.size() >= 3 && data.title.size() <= 60
+      && data.category is string && isValidCategory(data.category)
+      && data.questionCount is number && data.questionCount >= 1 && data.questionCount <= 15
+      && data.questions is list && data.questions.size() >= 1 && data.questions.size() <= 15
+      && data.questions.size() == data.questionCount
+      && data.questions[0] is map
+      && data.questions[0].keys().hasAll(['id', 'prompt', 'options', 'correctIndex', 'difficulty', 'explanation'])
+      && data.questions[0].keys().hasOnly(['id', 'prompt', 'options', 'correctIndex', 'difficulty', 'explanation'])
+      && data.questions[0].id is string && data.questions[0].id.size() >= 1 && data.questions[0].id.size() <= 64
+      && data.questions[0].prompt is string && data.questions[0].prompt.size() >= 3 && data.questions[0].prompt.size() <= 240
+      && data.questions[0].options is list && data.questions[0].options.size() == 4
+      && data.questions[0].options[0] is string && data.questions[0].options[0].size() >= 1 && data.questions[0].options[0].size() <= 120
+      && data.questions[0].correctIndex is int && data.questions[0].correctIndex >= 0 && data.questions[0].correctIndex <= 3
+      && data.questions[0].difficulty is int && data.questions[0].difficulty >= 1 && data.questions[0].difficulty <= 3
+      && data.questions[0].explanation is string && data.questions[0].explanation.size() <= 240
+      && data.plays is number && data.plays >= 0 && data.plays <= 1000000
+      && data.visibility == 'public'
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. User Profiles (Public-safe progression; zero PII)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || (resource != null && existing().visibility == 'public'));
+      allow list: if isSignedIn() && existing().visibility == 'public';
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Sync Match Progression & Cosmetics
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'equippedSkinId', 'equippedBadgeId',
+            'unlockedSkins', 'unlockedBadges', 'totalScore', 'seasonScore',
+            'gamesPlayed', 'bestStreak', 'perfectRounds', 'guildId', 'updatedAt'
+          ])
+        );
+      allow delete: if false;
+    }
+
+    // 2. Global & Category Leaderboards (Immutable once posted)
+    match /leaderboard/{entryId} {
+      allow get: if isValidId(entryId) && isSignedIn() && (resource == null || existing().visibility == 'public');
+      allow list: if isSignedIn() && existing().visibility == 'public';
+      allow create: if isValidId(entryId)
+        && isVerifiedUser()
+        && isValidLeaderboardEntry(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(entryId) && isVerifiedUser() && existing().uid == request.auth.uid;
+    }
+
+    // 3. Guilds & Team Challenges
+    match /guilds/{guildId} {
+      function isGuildMember() {
+        return exists(/databases/$(database)/documents/guilds/$(guildId)/members/$(request.auth.uid));
+      }
+
+      allow get: if isValidId(guildId) && isSignedIn() && (resource == null || existing().visibility == 'public');
+      allow list: if isSignedIn() && existing().visibility == 'public';
+      allow create: if isValidId(guildId)
+        && isVerifiedUser()
+        && isValidGuild(incoming(), guildId)
+        && incoming().leaderUid == request.auth.uid
+        && incoming().memberCount == 1
+        && incoming().totalPoints == 0
+        && incoming().challengeProgress == 0
+        && incoming().challengeCompletedCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/guilds/$(guildId)/members/$(request.auth.uid));
+      allow update: if isValidId(guildId)
+        && isVerifiedUser()
+        && isValidGuild(incoming(), guildId)
+        && incoming().guildId == existing().guildId
+        && incoming().leaderUid == existing().leaderUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Join Guild (atomically creates member doc)
+          (
+            !isGuildMember()
+            && existing().memberCount < 50
+            && incoming().memberCount == existing().memberCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['memberCount', 'updatedAt'])
+            && existsAfter(/databases/$(database)/documents/guilds/$(guildId)/members/$(request.auth.uid))
+          )
+          ||
+          // Action: Leave Guild
+          (
+            isGuildMember()
+            && request.auth.uid != existing().leaderUid
+            && incoming().memberCount == existing().memberCount - 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['memberCount', 'updatedAt'])
+          )
+          ||
+          // Action: Contribute Match Points to Guild & Team Challenge
+          (
+            isGuildMember()
+            && incoming().totalPoints >= existing().totalPoints
+            && incoming().totalPoints <= existing().totalPoints + 50000
+            && incoming().challengeProgress >= 0
+            && incoming().challengeCompletedCount >= existing().challengeCompletedCount
+            && incoming().challengeCompletedCount <= existing().challengeCompletedCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalPoints', 'challengeProgress', 'challengeCompletedCount', 'updatedAt'
+            ])
+          )
+          ||
+          // Action: Leader updates motto or emblem
+          (
+            request.auth.uid == existing().leaderUid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['motto', 'emblemId', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+
+      // Guild Members Subcollection (Master Gate checks parent guild)
+      match /members/{memberUid} {
+        allow get: if isValidId(guildId) && isValidId(memberUid) && isSignedIn()
+          && exists(/databases/$(database)/documents/guilds/$(guildId));
+        allow list: if isSignedIn() && existing().role in ['leader', 'member'];
+        allow create: if isValidId(guildId)
+          && isValidId(memberUid)
+          && isOwner(memberUid)
+          && isValidGuildMember(incoming(), memberUid)
+          && incoming().contributedPoints == 0
+          && incoming().joinedAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/guilds/$(guildId));
+        allow update: if isValidId(guildId)
+          && isValidId(memberUid)
+          && isOwner(memberUid)
+          && exists(/databases/$(database)/documents/guilds/$(guildId))
+          && isValidGuildMember(incoming(), memberUid)
+          && incoming().uid == existing().uid
+          && incoming().role == existing().role
+          && incoming().joinedAt == existing().joinedAt
+          && incoming().updatedAt == request.time
+          && incoming().contributedPoints >= existing().contributedPoints
+          && incoming().contributedPoints <= existing().contributedPoints + 50000
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'contributedPoints', 'skinId', 'updatedAt'
+          ]);
+        allow delete: if isValidId(guildId)
+          && isValidId(memberUid)
+          && isOwner(memberUid)
+          && existing().role != 'leader';
+      }
+    }
+
+    // 4. Shared Friend Challenges
+    match /challenges/{challengeId} {
+      allow get: if isValidId(challengeId) && isSignedIn() && (resource == null || existing().visibility == 'public');
+      allow list: if isSignedIn() && existing().visibility == 'public';
+      allow create: if isValidId(challengeId)
+        && isVerifiedUser()
+        && isValidSharedChallenge(incoming(), challengeId)
+        && incoming().creatorUid == request.auth.uid
+        && incoming().attempts == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(challengeId)
+        && isVerifiedUser()
+        && isValidSharedChallenge(incoming(), challengeId)
+        && incoming().challengeId == existing().challengeId
+        && incoming().creatorUid == existing().creatorUid
+        && incoming().creatorName == existing().creatorName
+        && incoming().creatorSkinId == existing().creatorSkinId
+        && incoming().creatorScore == existing().creatorScore
+        && incoming().category == existing().category
+        && incoming().seed == existing().seed
+        && incoming().customQuizId == existing().customQuizId
+        && incoming().customQuizTitle == existing().customQuizTitle
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().attempts == existing().attempts + 1
+        && incoming().bestChallengerScore >= existing().bestChallengerScore
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'bestChallengerName', 'bestChallengerScore', 'attempts', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // 5. Custom Player-Created Quiz Packs
+    match /customQuizzes/{quizId} {
+      allow get: if isValidId(quizId) && isSignedIn() && (resource == null || existing().visibility == 'public');
+      allow list: if isSignedIn() && existing().visibility == 'public';
+      allow create: if isValidId(quizId)
+        && isVerifiedUser()
+        && isValidCustomQuiz(incoming(), quizId)
+        && incoming().creatorUid == request.auth.uid
+        && incoming().plays == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(quizId)
+        && isVerifiedUser()
+        && isValidCustomQuiz(incoming(), quizId)
+        && incoming().quizId == existing().quizId
+        && incoming().creatorUid == existing().creatorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Creator edits quiz title, category, or questions
+          (
+            existing().creatorUid == request.auth.uid
+            && incoming().plays == existing().plays
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'creatorName', 'title', 'category', 'questionCount', 'questions', 'updatedAt'
+            ])
+          )
+          ||
+          // Action: Player completes a custom quiz (increment play counter)
+          (
+            incoming().plays == existing().plays + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['plays', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(quizId) && isVerifiedUser() && existing().creatorUid == request.auth.uid;
+    }
+  }
+}
